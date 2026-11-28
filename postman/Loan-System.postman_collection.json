@@ -1,0 +1,2024 @@
+{
+  "info": {
+    "name": "Loan Application Tracking and Approval System",
+    "description": "ITEC 116. Import the exported collection, set baseUrl and demoPassword locally, and run in folder order. Use a disposable demo database. IDs and tokens are saved automatically in collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    },
+    {
+      "key": "clientToken",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
+    },
+    {
+      "key": "officerToken",
+      "value": ""
+    },
+    {
+      "key": "analystToken",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "oldRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "loanId",
+      "value": ""
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "reviewLoanId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Missing token is rejected",
+          "request": {
+            "method": "GET",
+            "description": "Missing token is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(401); });",
+                  "pm.test(\"Bearer challenge\", () => { pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password is rejected",
+          "request": {
+            "method": "POST",
+            "description": "Wrong password is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"client@example.test\",\n  \"password\": \"Invalid-only-for-test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as client",
+          "request": {
+            "method": "POST",
+            "description": "Login as client",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"client@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"clientToken\", loanApiPayload.accessToken);",
+                  "pm.collectionVariables.set(\"refreshToken\", loanApiPayload.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as other",
+          "request": {
+            "method": "POST",
+            "description": "Login as other",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"other@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"otherToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as officer",
+          "request": {
+            "method": "POST",
+            "description": "Login as officer",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"officer@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"officerToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as analyst",
+          "request": {
+            "method": "POST",
+            "description": "Login as analyst",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"analyst@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"analystToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as manager",
+          "request": {
+            "method": "POST",
+            "description": "Login as manager",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"managerToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as admin",
+          "request": {
+            "method": "POST",
+            "description": "Login as admin",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Signed access token and refresh token returned\", () => { pm.expect(loanApiPayload.accessToken.split(\".\")).to.have.length(3); pm.expect(loanApiPayload.refreshToken).to.have.length(43); pm.expect(loanApiPayload.expiresIn).to.equal(900); });",
+                  "pm.collectionVariables.set(\"adminToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get current client profile",
+          "request": {
+            "method": "GET",
+            "description": "Get current client profile",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Client profile without hash\", () => { pm.expect(loanApiPayload.role).to.equal(\"Client\"); pm.expect(loanApiPayload).not.to.have.property(\"passwordHash\"); });",
+                  "pm.collectionVariables.set(\"clientId\", loanApiPayload.userId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get owning client account",
+          "request": {
+            "method": "GET",
+            "description": "Get owning client account",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/user-accounts/{{clientId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Account without hash\", () => { pm.expect(loanApiPayload.email).to.equal(\"client@example.test\"); pm.expect(loanApiPayload).not.to.have.property(\"passwordHash\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Loan and document CRUD",
+      "item": [
+        {
+          "name": "Reject invalid loan amount",
+          "request": {
+            "method": "POST",
+            "description": "Reject invalid loan amount",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": -1,\n  \"loanPurpose\": \"Demo equipment purchase\",\n  \"termMonths\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a fractional amount below one cent",
+          "request": {
+            "method": "POST",
+            "description": "Reject a fractional amount below one cent",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 1e-7,\n  \"loanPurpose\": \"Demo equipment purchase\",\n  \"termMonths\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create loan for CRUD demonstration",
+          "request": {
+            "method": "POST",
+            "description": "Create loan for CRUD demonstration",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 50000,\n  \"loanPurpose\": \"Demo equipment purchase\",\n  \"termMonths\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Server set owner and Submitted status\", () => { pm.expect(loanApiPayload.clientId).to.equal(Number(pm.collectionVariables.get(\"clientId\"))); pm.expect(loanApiPayload.applicationStatus).to.equal(\"Submitted\"); pm.expect(pm.response.headers.get(\"Location\")).to.include(String(loanApiPayload.applicationId)); });",
+                  "pm.collectionVariables.set(\"loanId\", loanApiPayload.applicationId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List client loans",
+          "request": {
+            "method": "GET",
+            "description": "List client loans",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications?page=1&limit=10&applicationStatus=Submitted"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Owner scoping and page metadata\", () => { pm.expect(loanApiPayload.some(item => item.applicationId === Number(pm.collectionVariables.get(\"loanId\")))).to.equal(true); pm.expect(loanApiPayload.every(item => item.clientId === Number(pm.collectionVariables.get(\"clientId\")))).to.equal(true); pm.expect(pm.response.headers.get(\"X-Page\")).to.equal(\"1\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read own loan",
+          "request": {
+            "method": "GET",
+            "description": "Read own loan",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Stored loan has the requested amount\", () => { pm.expect(loanApiPayload.loanAmount).to.equal(50000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Another client cannot read this loan",
+          "request": {
+            "method": "GET",
+            "description": "Another client cannot read this loan",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client cannot set an owner filter",
+          "request": {
+            "method": "GET",
+            "description": "Client cannot set an owner filter",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications?clientId={{clientId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch the loan amount",
+          "request": {
+            "method": "PATCH",
+            "description": "Patch the loan amount",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 55000.25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"PATCH preserved the loan purpose\", () => { pm.expect(loanApiPayload.loanAmount).to.equal(55000.25); pm.expect(loanApiPayload.loanPurpose).to.equal(\"Demo equipment purchase\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject server-controlled status",
+          "request": {
+            "method": "PATCH",
+            "description": "Reject server-controlled status",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationStatus\": \"Approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject null loan amount",
+          "request": {
+            "method": "PATCH",
+            "description": "Reject null loan amount",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace all editable loan details",
+          "request": {
+            "method": "PUT",
+            "description": "Replace all editable loan details",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 60000,\n  \"loanPurpose\": \"Demo equipment upgrade\",\n  \"termMonths\": 18\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"PUT changed all fields\", () => { pm.expect(loanApiPayload.loanAmount).to.equal(60000); pm.expect(loanApiPayload.termMonths).to.equal(18); pm.expect(loanApiPayload.loanPurpose).to.equal(\"Demo equipment upgrade\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create document metadata",
+          "request": {
+            "method": "POST",
+            "description": "Create document metadata",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/documents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{loanId}},\n  \"documentType\": \"Proof of income\",\n  \"filePath\": \"loan-documents/{{loanId}}/income.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.collectionVariables.set(\"documentId\", loanApiPayload.documentId);",
+                  "pm.test(\"Parent loan was recorded\", () => { pm.expect(loanApiPayload.applicationId).to.equal(Number(pm.collectionVariables.get(\"loanId\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List loan documents",
+          "request": {
+            "method": "GET",
+            "description": "List loan documents",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}/documents"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Document appears in parent list\", () => { pm.expect(loanApiPayload.some(item => item.documentId === Number(pm.collectionVariables.get(\"documentId\")))).to.equal(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read document metadata",
+          "request": {
+            "method": "GET",
+            "description": "Read document metadata",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Document metadata was persisted\", () => { pm.expect(loanApiPayload.documentType).to.equal(\"Proof of income\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit document type",
+          "request": {
+            "method": "PATCH",
+            "description": "Edit document type",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"Income statement\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Document type changed\", () => { pm.expect(loanApiPayload.documentType).to.equal(\"Income statement\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loan with documents cannot be deleted",
+          "request": {
+            "method": "DELETE",
+            "description": "Loan with documents cannot be deleted",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the document",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete the document",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty response\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the loan",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete the loan",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty response\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted loan returns 404",
+          "request": {
+            "method": "GET",
+            "description": "Deleted loan returns 404",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{loanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Credit review and final decision",
+      "item": [
+        {
+          "name": "Create a loan for final decision",
+          "request": {
+            "method": "POST",
+            "description": "Create a loan for final decision",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 50000,\n  \"loanPurpose\": \"Demo working capital\",\n  \"termMonths\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.collectionVariables.set(\"reviewLoanId\", loanApiPayload.applicationId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Officer cannot approve",
+          "request": {
+            "method": "POST",
+            "description": "Officer cannot approve",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{officerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/approvals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{reviewLoanId}},\n  \"decision\": \"Approved\",\n  \"remarks\": \"Demo approval after credit review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Manager cannot approve before a review",
+          "request": {
+            "method": "POST",
+            "description": "Manager cannot approve before a review",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/approvals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{reviewLoanId}},\n  \"decision\": \"Approved\",\n  \"remarks\": \"Demo approval after credit review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Officer records a credit review",
+          "request": {
+            "method": "POST",
+            "description": "Officer records a credit review",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{officerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/credit-reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{reviewLoanId}},\n  \"reviewResult\": \"Recommended\",\n  \"remarks\": \"Demo income review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Credit recommendation was saved\", () => { pm.expect(loanApiPayload.reviewResult).to.equal(\"Recommended\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyst reads credit reviews",
+          "request": {
+            "method": "GET",
+            "description": "Analyst reads credit reviews",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{analystToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/credit-reviews?applicationId={{reviewLoanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"The new review is listed\", () => { pm.expect(loanApiPayload.some(item => item.reviewResult === \"Recommended\")).to.equal(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client cannot edit a loan under review",
+          "request": {
+            "method": "PATCH",
+            "description": "Client cannot edit a loan under review",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{reviewLoanId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loanAmount\": 65000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Manager records final approval",
+          "request": {
+            "method": "POST",
+            "description": "Manager records final approval",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/approvals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{reviewLoanId}},\n  \"decision\": \"Approved\",\n  \"remarks\": \"Demo approval after credit review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Approval was saved\", () => { pm.expect(loanApiPayload.decision).to.equal(\"Approved\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loan status reflects the approval",
+          "request": {
+            "method": "GET",
+            "description": "Loan status reflects the approval",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/loan-applications/{{reviewLoanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Loan status is Approved\", () => { pm.expect(loanApiPayload.applicationStatus).to.equal(\"Approved\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate decision is rejected",
+          "request": {
+            "method": "POST",
+            "description": "Duplicate decision is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/approvals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": {{reviewLoanId}},\n  \"decision\": \"Approved\",\n  \"remarks\": \"Demo approval after credit review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loan owner reads pending notification",
+          "request": {
+            "method": "GET",
+            "description": "Loan owner reads pending notification",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/notifications?applicationId={{reviewLoanId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"A pending notification was generated\", () => { pm.expect(loanApiPayload.some(item => item.deliveryStatus === \"Pending\")).to.equal(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrator reads audit trail",
+          "request": {
+            "method": "GET",
+            "description": "Administrator reads audit trail",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/audit-logs?page=1&limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Approval is present in the audit log\", () => { pm.expect(loanApiPayload.some(item => item.action === \"Approved application \" + pm.collectionVariables.get(\"reviewLoanId\"))).to.equal(true); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Refresh and logout",
+      "item": [
+        {
+          "name": "Rotate client refresh token",
+          "request": {
+            "method": "POST",
+            "description": "Rotate client refresh token",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Refresh token has changed\", () => { pm.expect(loanApiPayload.refreshToken).not.to.equal(pm.collectionVariables.get(\"refreshToken\")); });",
+                  "pm.collectionVariables.set(\"oldRefreshToken\", pm.collectionVariables.get(\"refreshToken\"));",
+                  "pm.collectionVariables.set(\"refreshToken\", loanApiPayload.refreshToken);",
+                  "pm.collectionVariables.set(\"clientToken\", loanApiPayload.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Previously used refresh token is rejected",
+          "request": {
+            "method": "POST",
+            "description": "Previously used refresh token is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{oldRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout revokes the tested session",
+          "request": {
+            "method": "POST",
+            "description": "Logout revokes the tested session",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty response\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoked access token is rejected",
+          "request": {
+            "method": "GET",
+            "description": "Revoked access token is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{clientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoked refresh token is rejected",
+          "request": {
+            "method": "POST",
+            "description": "Revoked refresh token is rejected",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const loanApiPayload = pm.response.json();",
+                  "pm.test(\"Standard error body\", () => { pm.expect(loanApiPayload.success).to.equal(false); pm.expect(loanApiPayload.statusCode).to.equal(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
